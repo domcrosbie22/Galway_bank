@@ -1,0 +1,81 @@
+asyncapi: '2.6.0'
+info:
+  title: Galway Bank Profit & Loss Desk API
+  version: 1.0.1
+  description: >
+    This API is to interact with a mock banking sector. The focus of the API is around a Profit & Loss desk of an investment arm of Galway Bank.
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+servers:
+  kafkaBroker:
+    url: kafka://kafka.example.com:9092
+    protocol: kafka
+    description: Kafka broker for the Profit & Loss desk API
+    security:
+      - saslScram: []
+defaultContentType: application/json
+channels:
+  galwaybank.pl.event.profitLoss:
+    description: Channel for publishing and consuming profit and loss events
+    publish:
+      operationId: publishProfitLossEvent
+      summary: Publish profit and loss updates
+      message:
+        $ref: '#/components/messages/profitLossUpdate'
+    subscribe:
+      operationId: consumeProfitLossEvent
+      summary: Consume profit and loss updates
+      message:
+        $ref: '#/components/messages/profitLossUpdate'
+components:
+  messages:
+    profitLossUpdate:
+      name: ProfitLossUpdate
+      title: Profit & Loss Update
+      summary: Update on the profit and loss status
+      contentType: application/json
+      payload:
+        type: object
+        properties:
+          change:
+            type: number
+            format: float
+            description: Daily change in profit and loss
+          profit:
+            type: number
+            format: float
+            description: Total profit amount
+          loss:
+            type: number
+            format: float
+            description: Total loss amount
+          timestamp:
+            type: string
+            format: date-time
+            description: Time the update was generated
+        required:
+          - change
+          - profit
+          - loss
+          - timestamp
+  securitySchemes:
+    saslScram:
+      type: scramSha256
+      description: Provide your username and password for SASL/SCRAM authentication
+  messageTraits:
+    commonHeaders:
+      headers:
+        type: object
+        properties:
+          correlationId:
+            type: string
+            description: Unique identifier for correlating messages
+  operationTraits:
+    kafka:
+      bindings:
+        kafka:
+          clientId:
+            type: string
+            enum:
+              - galway-bank-client-id
